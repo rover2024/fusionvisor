@@ -1,12 +1,12 @@
 /**
  * SPDX-License-Identifier: Apache-2.0
- * Copyright (c) Bao Project and Contributors. All rights reserved.
+ * Copyright (c) FusionVisor Project and Contributors. All rights reserved.
  */
 
 #ifndef __CACHE_H__
 #define __CACHE_H__
 
-#include <bao.h>
+#include <fusionvisor.h>
 #include <arch/cache.h>
 
 struct cache {

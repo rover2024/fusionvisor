@@ -1,12 +1,12 @@
 /**
  * SPDX-License-Identifier: Apache-2.0
- * Copyright (c) Bao Project and Contributors. All rights reserved.
+ * Copyright (c) FusionVisor Project and Contributors. All rights reserved.
  */
 
 #ifndef __SBI_H__
 #define __SBI_H__
 
-#include <bao.h>
+#include <fusionvisor.h>
 #include <spinlock.h>
 
 /**
@@ -90,5 +90,7 @@ struct sbiret sbi_hart_start(unsigned long hartid, unsigned long start_addr,
                              unsigned long priv);
 struct sbiret sbi_hart_stop();
 struct sbiret sbi_hart_status(unsigned long hartid);
+
+extern unsigned long mem_hotplug_statrt_time;
 
 #endif /* __SBI_H__ */

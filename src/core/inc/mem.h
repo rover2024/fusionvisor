@@ -1,12 +1,12 @@
 /**
  * SPDX-License-Identifier: Apache-2.0
- * Copyright (c) Bao Project and Contributors. All rights reserved.
+ * Copyright (c) FusionVisor Project and Contributors. All rights reserved.
  */
 
 #ifndef __MEM_H__
 #define __MEM_H__
 
-#include <bao.h>
+#include <fusionvisor.h>
 #include <mem_prot/mem.h>
 #include <list.h>
 #include <spinlock.h>
@@ -68,6 +68,9 @@ vaddr_t mem_alloc_map(struct addr_space* as, enum AS_SEC section, struct ppages 
                         vaddr_t at, size_t num_pages, mem_flags_t flags);
 vaddr_t mem_alloc_map_dev(struct addr_space* as, enum AS_SEC section,
                             vaddr_t at, paddr_t pa, size_t size);
+                            
+bool mem_map(struct addr_space *as, vaddr_t va, struct ppages *ppages,
+    size_t num_pages, mem_flags_t flags);
 void mem_unmap(struct addr_space* as, vaddr_t at, size_t num_pages,
                     bool free_ppages);
 bool mem_map_reclr(struct addr_space* as, vaddr_t va, struct ppages* ppages,

@@ -1,12 +1,12 @@
 /**
  * SPDX-License-Identifier: Apache-2.0
- * Copyright (c) Bao Project and Contributors. All rights reserved.
+ * Copyright (c) FusionVisor Project and Contributors. All rights reserved.
  */
 
 #ifndef __LIST_H__
 #define __LIST_H__
 
-#include <bao.h>
+#include <fusionvisor.h>
 #include <spinlock.h>
 
 typedef void* node_t;
@@ -32,7 +32,19 @@ static inline void list_init(struct list* list)
         list->lock = SPINLOCK_INITVAL;
     }
 }
-
+static inline int list_size(struct list* list)
+{
+    if (list == NULL) {
+        return 0;
+    }
+    int size = 0;
+    node_t* temp = list->head;
+    while(temp != NULL) {
+        temp = *temp;
+        size++;
+    }
+    return size;
+}
 static inline void list_push(struct list* list, node_t* node)
 {
     if (list != NULL && node != NULL) {
@@ -46,6 +58,8 @@ static inline void list_push(struct list* list, node_t* node)
         if (list->head == NULL) list->head = node;
 
         spin_unlock(&list->lock);
+    } else {
+        printk("list push fail\n");
     }
 }
 
@@ -98,6 +112,9 @@ static inline bool list_rm(struct list* list, node_t* node)
             /* found the node, remove it */
             if(temp_prev != NULL) {
                 *temp_prev = *temp;
+                if(temp == list->tail) {
+                    list->tail = temp_prev;
+                }
             } else {
                 list->head = *temp;
             }

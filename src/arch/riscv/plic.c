@@ -1,11 +1,12 @@
 /**
  * SPDX-License-Identifier: Apache-2.0 
- * Copyright (c) Bao Project and Contributors. All rights reserved.
+ * Copyright (c) FusionVisor Project and Contributors. All rights reserved.
  */
 
 #include <arch/plic.h>
 #include <interrupts.h>
 #include <cpu.h>
+#include <vm.h>
 
 size_t PLIC_IMPL_INTERRUPTS;
 
@@ -13,30 +14,30 @@ volatile struct plic_global_hw *plic_global;
 
 volatile struct plic_hart_hw *plic_hart;
 
-static size_t plic_scan_max_int()
-{
-    size_t res = 0;
-    for (size_t i = 1; i < PLIC_MAX_INTERRUPTS; i++) {
-        plic_global->prio[i] = -1;
-        if (plic_global->prio[i] == 0) {
-            res = i - 1;
-            break;
-        }
-        plic_global->prio[i] = 0;
-    }
-    return res;
-}
+// static size_t plic_scan_max_int()
+// {
+//     size_t res = 0;
+//     for (size_t i = 1; i < PLIC_MAX_INTERRUPTS; i++) {
+//         plic_global->prio[i] = -1;
+//         if (plic_global->prio[i] == 0) {
+//             res = i - 1;
+//             break;
+//         }
+//         plic_global->prio[i] = 0;
+//     }
+//     return res;
+// }
 
 void plic_init()
 {
-    PLIC_IMPL_INTERRUPTS = plic_scan_max_int();
-
-    for (size_t i = 0; i <= PLIC_IMPL_INTERRUPTS; i++) {
+    //PLIC_IMPL_INTERRUPTS = plic_scan_max_int();
+    PLIC_IMPL_INTERRUPTS = 160;
+    for (size_t i = 1; i <= PLIC_IMPL_INTERRUPTS; i++) {
         plic_global->prio[i] = 0;
     }
 
     for (size_t i = 0; i < PLIC_PLAT_CNTXT_NUM; i++) {
-        for (size_t j = 0; j < PLIC_NUM_ENBL_REGS; j++) {
+        for (size_t j = 0; j < 5; j++) {
             plic_global->enbl[i][j] = 0;
         }
     }
@@ -139,15 +140,24 @@ void plic_handle()
 __attribute__((weak))
 int plic_plat_cntxt_to_id(struct plic_cntxt cntxt){
     if(cntxt.mode != PRIV_M && cntxt.mode != PRIV_S) return -1;
-    return (cntxt.hart_id*2) + (cntxt.mode == PRIV_M ? 0 : 1);
+    //todo hml
+    for (size_t i = 0; i < platform.cpu_num; i++) {
+        cpuid_t hartid = platform.cpuids[i];
+        if(cntxt.hart_id == hartid) {
+            return (i*PLAT_PLIC_CNTXT_PER_HART) + (cntxt.mode == PRIV_M ? 0 : 1);
+        }
+    }
+    return -1;
 }
 
 __attribute__((weak))
 struct plic_cntxt plic_plat_id_to_cntxt(int id){
-    struct plic_cntxt cntxt;
+   struct plic_cntxt cntxt;
     if(id < PLIC_PLAT_CNTXT_NUM){
-        cntxt.hart_id = id/2;
-        cntxt.mode = (id%2) == 0 ? PRIV_M : PRIV_S; 
+        size_t cpu_index = id/PLAT_PLIC_CNTXT_PER_HART;
+        cntxt.hart_id = platform.cpuids[cpu_index];
+        cntxt.mode = (id%PLAT_PLIC_CNTXT_PER_HART) == 0 ? PRIV_M : PRIV_S; 
+        //printk("plic_plat_id_to_cntxt cntx_id = %d, cntxt.hart_id = %d, cntxt.mode = %d\n", id, cntxt.hart_id, cntxt.mode);
     } else {
         return (struct plic_cntxt){-1};
     }

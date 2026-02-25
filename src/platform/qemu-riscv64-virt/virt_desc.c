@@ -1,14 +1,14 @@
 /**
  * SPDX-License-Identifier: Apache-2.0 
- * Copyright (c) Bao Project and Contributors. All rights reserved.
+ * Copyright (c) FusionVisor Project and Contributors. All rights reserved.
  */
 
 #include <platform.h>
 
 struct platform platform = {
 
-    .cpu_num = 4,
-
+    .cpu_num = 1,
+    .freq_hz = 10000000,
     .region_num = 1,
     .regions =  (struct mem_region[]) {
         {

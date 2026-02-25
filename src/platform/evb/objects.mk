@@ -1,0 +1,1 @@
+boards-objs-y+=evb_desc.o

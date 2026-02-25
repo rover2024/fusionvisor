@@ -1,9 +1,9 @@
 /**
  * SPDX-License-Identifier: Apache-2.0
- * Copyright (c) Bao Project and Contributors. All rights reserved.
+ * Copyright (c) FusionVisor Project and Contributors. All rights reserved.
  */
 
-#include <arch/bao.h>
+#include <arch/fusionvisor.h>
 #include <arch/csrs.h>
 #include <arch/page_table.h>
 #include <asm_defs.h>
@@ -65,16 +65,32 @@ _bss_end_sym: .8byte _bss_end
  * bsp to set it.
  */
 _barrier: .8byte 0		
+boot_start_time: .8byte 0      /* 启动开始时间 */
 
 /**
- * 	The following code MUST be at the base of the image, as this is bao's entry
+ * 	The following code MUST be at the base of the image, as this is fusionvisor's entry
  *	point. Therefore .boot section must also be the first in the linker script.
  *  DO NOT implement any code before the _reset_handler in this section.
  */
  .section ".boot", "ax"
 .globl _reset_handler
-
+j _reset_handler
+ .word 0
+ .balign 8
+ /* Image load offset(2MB) from start of RAM */
+ .dword 0x200000
+ /* Effective size of kernel image */
+ .dword _image_end_sym - _image_start_sym
+ .dword 0
+ .word 2
+ .word 0
+ .dword 0
+ .ascii "RISCV\0\0\0"
+ .balign 4
+ .ascii "RSC\x05"
+ .word 0
 _reset_handler:
+
 
     /**
     *  The previous boot stage should pass the following arguments:
@@ -91,6 +107,9 @@ _reset_handler:
     * a3-a7 are used as arguments and return values (can be also corrputed in
     * auxiliary routines).
     */
+
+    /* 记录启动时间并保存到 s7 寄存器 */
+    csrr    s7, time
 
     mv      a2, a1
     la      a1, _image_start
@@ -160,7 +179,7 @@ _boot_lock:
     la          t1, root_l2_pt
     add         t1, t1, s6
     PTE_FILL    t1, t1, PTE_TABLE
-    li          t2, BAO_VAS_BASE
+    li          t2, FUSIONVISOR_VAS_BASE
     PTE_PTR     t2, t0, 1, t2
     STORE       t1, 0(t2)
 
@@ -228,7 +247,7 @@ map_cpu:
     la          t2, root_l1_pt
     add         t2, t2, s6
     PTE_FILL    t2, t2, PTE_TABLE
-    li          t3, BAO_VAS_BASE
+    li          t3, FUSIONVISOR_VAS_BASE
     PTE_PTR     t3, t1, 0, t3
     STORE       t2, 0(t3)
 
@@ -236,20 +255,20 @@ map_cpu:
 
     add         t2, t1, t4
     PTE_FILL    t2, t2, PTE_TABLE
-    li          t3, BAO_CPU_BASE
+    li          t3, FUSIONVISOR_CPU_BASE
     PTE_PTR     t3, t1, 0, t3
     STORE       t2, 0(t3)
 
     add         t1, t1, t4
     add         t2, t1, t4
     PTE_FILL    t2, t2, PTE_TABLE
-    li          t3, BAO_CPU_BASE
+    li          t3, FUSIONVISOR_CPU_BASE
     PTE_PTR     t3, t1, 1, t3
     STORE       t2, 0(t3)
 
 
     add         t1, t1, t4
-    li          t2, BAO_CPU_BASE
+    li          t2, FUSIONVISOR_CPU_BASE
     PTE_PTR     t1, t1, 2, t2
     PTE_FILL    t2, t0, PTE_HYP_FLAGS | PTE_PAGE
     li          t3, CPU_SIZE+PT_SIZE
@@ -292,7 +311,7 @@ _enter_vas:
 
     /* Init stack pointer and global pointer */
     /* TODO: what about tp? */
-    li      t0, BAO_CPU_BASE
+    li      t0, FUSIONVISOR_CPU_BASE
     li      sp, CPU_STACK_OFF + CPU_STACK_SIZE
     add     sp, t0, sp
 
@@ -322,7 +341,8 @@ wait_for_bsp_2:
 1:
     LOAD  t2, 0(t0)
     blt t2, t1, 1b
-
+    /* 将启动时间作为第三个参数传递给 init 函数 */
+    mv      a2, s7   // 将保存的启动时间移动到 a2 寄存器
     j   init
 
 	/* This point should never be reached */

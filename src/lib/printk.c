@@ -1,6 +1,6 @@
 /**
  * SPDX-License-Identifier: Apache-2.0
- * Copyright (c) Bao Project and Contributors. All rights reserved.
+ * Copyright (c) FusionVisor Project and Contributors. All rights reserved.
  */
 
 #include <printk.h>
@@ -9,7 +9,7 @@
 #include <stdarg.h>
 #include <console.h>
 
-#define PRINT_TEXT_LEN 0x100
+#define PRINT_TEXT_LEN 0x1000
 
 size_t vsprintk(char *buf, const char *fmt, va_list args)
 {
@@ -39,6 +39,69 @@ size_t vsprintk(char *buf, const char *fmt, va_list args)
            }
 
             switch (*fmt) {
+                // case 'f': {
+                //     console_write("hhhhhh");
+                //     double num = va_arg(args, double);
+                
+                //     if (num < 0) {
+                //         *str++ = '-';
+                //         num = -num;
+                //     }
+                
+                //     // 整数部分
+                //     unsigned long long int_part = (unsigned long long)num;
+                //     double frac_part = num - (double)int_part;
+                
+                //     // 将整数部分转成字符串
+                //     char int_buf[32];
+                //     int int_pos = 0;
+                //     if (int_part == 0) {
+                //         int_buf[int_pos++] = '0';
+                //     } else {
+                //         while (int_part > 0) {
+                //             int_buf[int_pos++] = '0' + (int_part % 10);
+                //             int_part /= 10;
+                //         }
+                //     }
+                //     // 反向输出整数部分
+                //     while (int_pos > 0) {
+                //         *str++ = int_buf[--int_pos];
+                //     }
+                
+                //     *str++ = '.';
+                
+                //     // 小数部分（保留6位）
+                //     frac_part *= 1000000;
+                //     unsigned frac = (unsigned)(frac_part + 0.5); // 四舍五入
+                
+                //     // 补足6位数
+                //     int leading_zeros = 6;
+                //     unsigned temp = frac;
+                //     while (temp > 0) {
+                //         temp /= 10;
+                //         leading_zeros--;
+                //     }
+                //     for (int i = 0; i < leading_zeros; ++i) {
+                //         *str++ = '0';
+                //     }
+                
+                    
+                //     char frac_buf[16];
+                //     int frac_pos = 0;
+                //     if (frac == 0) {
+                //         *str++ = '0';
+                //     } else {
+                //         while (frac > 0) {
+                //             frac_buf[frac_pos++] = '0' + (frac % 10);
+                //             frac /= 10;
+                //         }
+                //         while (frac_pos > 0) {
+                //             *str++ = frac_buf[--frac_pos];
+                //         }
+                //     }
+                
+                //     break;
+                // }
                 case 'x': {
                     unsigned long number = is_long ? va_arg(args, unsigned long) : va_arg(args, unsigned);
                     size_t length = is_long ? 16 : 8;

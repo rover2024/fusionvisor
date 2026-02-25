@@ -1,12 +1,12 @@
 /**
  * SPDX-License-Identifier: Apache-2.0
- * Copyright (c) Bao Project and Contributors. All rights reserved.
+ * Copyright (c) FusionVisor Project and Contributors. All rights reserved.
  */
 
 #ifndef __ARCH_VM_H__
 #define __ARCH_VM_H__
 
-#include <bao.h>
+#include <fusionvisor.h>
 #include <arch/vplic.h>
 #include <arch/sbi.h>
 
@@ -97,15 +97,25 @@ struct arch_regs {
     unsigned long sstatus;
     unsigned long sepc;
 
-    // unsigned long vsstatus;
-    // unsigned long vsie;
-    // unsigned long vstvec;
-    // unsigned long vsscratch;
-    // unsigned long vsepc;
-    // unsigned long vscause;
-    // unsigned long vstval;
-    // unsigned long vsip;
-    // unsigned long vsatp;
+    unsigned long vsstatus;
+    unsigned long vsie;
+    unsigned long vstvec;
+    unsigned long vsscratch;
+    unsigned long vsepc;
+    unsigned long vscause;
+    unsigned long vstval;
+    unsigned long vsip;
+    unsigned long vsatp;
+
+    volatile unsigned long hvip;
+    unsigned long hgatp;
+    
+    unsigned long time;
+
+    unsigned long cycle;
+
+    unsigned long instret;
+
 
 } __attribute__((__packed__, aligned(sizeof(unsigned long))));
 

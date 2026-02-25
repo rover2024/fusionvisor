@@ -1,6 +1,6 @@
 /**
  * SPDX-License-Identifier: Apache-2.0
- * Copyright (c) Bao Project and Contributors. All rights reserved.
+ * Copyright (c) FusionVisor Project and Contributors. All rights reserved.
  */
 
 #include <cpu.h>
@@ -9,7 +9,7 @@
 #include <objpool.h>
 #include <vm.h>
 #include <fences.h>
-
+unsigned long cpu_start_time[PLAT_CPU_NUM];
 struct cpu_msg_node {
     node_t node;
     struct cpu_msg msg;
@@ -30,6 +30,17 @@ extern size_t _ipi_cpumsg_handlers_id_start[];
 size_t ipi_cpumsg_handler_num;
 
 struct cpuif cpu_interfaces[PLAT_CPU_NUM];
+
+int cpu_index(cpuid_t cpuid) {
+    int cpu_index = -1;
+    for (int i = 0; i < platform.cpu_num; i++) {
+        if(platform.cpuids[i] == cpuid) {
+            cpu_index = i;
+            break;
+        }
+    }
+    return cpu_index;
+}
 
 void cpu_init(cpuid_t cpu_id, paddr_t load_addr)
 {
@@ -107,10 +118,12 @@ void cpu_idle_wakeup()
         interrupts_clear(IPI_CPU_MSG);
         cpu_msg_handler();
     }
-
+    //printk("wakeup.........\n\r");
     if (cpu()->vcpu != NULL) {
+        //printk("wakeup. cpu_id = %d, vcpu_id = %d, vcpu_run........\n\r", cpu()->id, cpu()->vcpu->id);
         vcpu_run(cpu()->vcpu);
     } else {
+        //printk("wakeup. cpu_idle........\n\r");
         cpu_idle();
     }
 }

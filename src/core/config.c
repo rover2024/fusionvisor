@@ -1,6 +1,6 @@
 /**
  * SPDX-License-Identifier: Apache-2.0
- * Copyright (c) Bao Project and Contributors. All rights reserved.
+ * Copyright (c) FusionVisor Project and Contributors. All rights reserved.
  */
 
 #include <config.h>
@@ -11,7 +11,7 @@ void config_adjust_vm_image_addr(paddr_t load_addr)
         struct vm_config *vm_config = &config.vmlist[i];
         if (!vm_config->image.separately_loaded) {
             vm_config->image.load_addr =
-                (vm_config->image.load_addr - BAO_VAS_BASE) + load_addr;
+                (vm_config->image.load_addr - FUSIONVISOR_VAS_BASE) + load_addr;
         }
     }
 }

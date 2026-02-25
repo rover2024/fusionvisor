@@ -1,9 +1,9 @@
 /**
  * SPDX-License-Identifier: Apache-2.0
- * Copyright (c) Bao Project and Contributors. All rights reserved.
+ * Copyright (c) FusionVisor Project and Contributors. All rights reserved.
  */
 
-#include <bao.h>
+#include <fusionvisor.h>
 #include <platform_defs.h>
 #include <config_defs.h>
 
@@ -12,7 +12,7 @@ ENTRY(_image_start)
 SECTIONS
 {
 
-	. = BAO_VAS_BASE;
+	. = FUSIONVISOR_VAS_BASE;
 
 	_image_start = ABSOLUTE(.);
 
@@ -98,14 +98,14 @@ SECTIONS
 #ifdef MEM_PROT_MMU	
 	/* Global dynamic memory virtual address space here */
 
-	. = BAO_CPU_BASE;
+	. = FUSIONVISOR_CPU_BASE;
 	_cpu_private_beg = ABSOLUTE(.);
 
-	. = BAO_VM_BASE;
+	. = FUSIONVISOR_VM_BASE;
 	_cpu_private_end = ABSOLUTE(.);
 	_vm_beg = ABSOLUTE(.);
 
-	. = BAO_VAS_TOP;
+	. = FUSIONVISOR_VAS_TOP;
 	_vm_end = ABSOLUTE(.);
 #endif
  }

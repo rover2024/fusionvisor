@@ -1,31 +1,39 @@
 /**
  * SPDX-License-Identifier: Apache-2.0
- * Copyright (c) Bao Project and Contributors. All rights reserved.
+ * Copyright (c) FusionVisor Project and Contributors. All rights reserved.
  */
 
 #ifndef __CPU_H__
 #define __CPU_H__
 
-#include <bao.h>
+#include <fusionvisor.h>
 #include <arch/cpu.h>
 
 #include <spinlock.h>
 #include <mem.h>
 #include <list.h>
+#include <platform.h>
 
 #ifndef __ASSEMBLER__
-
+extern unsigned long cpu_start_time[];
 struct cpuif {
     struct list event_list;
 
 } __attribute__((aligned(PAGE_SIZE))) ;
 
 struct vcpu;
+struct scheduler;
 
 struct cpu {
     cpuid_t id;
 
     bool handling_msgs;
+
+    unsigned long start_time;
+
+    bool is_time_int_enable;
+
+    struct scheduler* scheduler;
     
     struct addr_space as;
 
@@ -73,11 +81,21 @@ void cpu_idle_wakeup();
 
 void cpu_arch_init(cpuid_t cpu_id, paddr_t load_addr);
 void cpu_arch_idle();
+int cpu_index(cpuid_t cpuid);
+
 
 extern struct cpuif cpu_interfaces[];
+//todo hml
 static inline struct cpuif* cpu_if(cpuid_t cpu_id)
 {
-    return &cpu_interfaces[cpu_id];
+    size_t cpu_index = 0;
+    for(size_t i = 0; i < platform.cpu_num; i++) {
+        if(platform.cpuids[i] == cpu_id) {
+            cpu_index = i;
+            break;
+        }
+    }
+    return &cpu_interfaces[cpu_index];
 }
 
 static inline void cpu_sync_init(struct cpu_synctoken* token, size_t n)

@@ -1,12 +1,12 @@
 /**
  * SPDX-License-Identifier: Apache-2.0
- * Copyright (c) Bao Project and Contributors. All rights reserved.
+ * Copyright (c) FusionVisor Project and Contributors. All rights reserved.
  */
 
 #ifndef UART8250_H
 #define UART8250_H
 
-#include <bao.h>
+#include <fusionvisor.h>
 #include <plat/platform.h>
 
 #define UART8250_LSR_THRE   (1U << 5)
@@ -61,7 +61,7 @@ struct uart8250_hw {
 #define UART8250_FCR_RX_CLR     (0x1 << 1)
 #define UART8250_FCR_EN         (0x1 << 0)
 
-typedef struct uart8250_hw bao_uart_t;
+typedef struct uart8250_hw fusionvisor_uart_t;
 
 void uart_enable(volatile struct uart8250_hw *uart);
 void uart_init(volatile struct uart8250_hw *uart);

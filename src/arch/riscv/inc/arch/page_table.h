@@ -1,12 +1,12 @@
 /**
  * SPDX-License-Identifier: Apache-2.0
- * Copyright (c) Bao Project and Contributors. All rights reserved.
+ * Copyright (c) FusionVisor Project and Contributors. All rights reserved.
  */
 
 #ifndef __ARCH_PAGE_TABLE_H__
 #define __ARCH_PAGE_TABLE_H__
 
-#include <bao.h>
+#include <fusionvisor.h>
 #include <bit.h>
 
 #define HYP_ROOT_PT_SIZE (PAGE_SIZE)

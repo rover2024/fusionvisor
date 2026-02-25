@@ -1,12 +1,12 @@
 /**
  * SPDX-License-Identifier: Apache-2.0
- * Copyright (c) Bao Project and Contributors. All rights reserved.
+ * Copyright (c) FusionVisor Project and Contributors. All rights reserved.
  */
 
 #ifndef __BIT_H__
 #define __BIT_H__
 
-#include <bao.h>
+#include <fusionvisor.h>
 
 /**
  * The extra shift is because both arm and riscv logical shift instructions

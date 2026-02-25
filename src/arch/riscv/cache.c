@@ -1,6 +1,6 @@
 /**
  * SPDX-License-Identifier: Apache-2.0 
- * Copyright (c) Bao Project and Contributors. All rights reserved.
+ * Copyright (c) FusionVisor Project and Contributors. All rights reserved.
  */
 
 #include <cache.h>
@@ -30,6 +30,5 @@ __attribute__((weak)) void cache_flush_range(vaddr_t base, size_t size)
      * certain mechanisms such as coloring and hypervisor relocation will
      * most probably fail.
      */
-    WARNING("trying to flush caches but the operation is not defined for this "
-            "platform");
+    //WARNING("trying to flush caches but the operation is not defined for this ""platform");
 }

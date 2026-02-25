@@ -1,12 +1,12 @@
 /**
  * SPDX-License-Identifier: Apache-2.0
- * Copyright (c) Bao Project and Contributors. All rights reserved.
+ * Copyright (c) FusionVisor Project and Contributors. All rights reserved.
  */
 
 #ifndef __STRING_H_
 #define __STRING_H_
 
-#include <bao.h>
+#include <fusionvisor.h>
 
 void *memcpy(void *dst, const void *src, size_t count);
 void *memset(void *dest, int c, size_t count);

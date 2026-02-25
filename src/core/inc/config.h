@@ -1,15 +1,16 @@
 /**
  * SPDX-License-Identifier: Apache-2.0
- * Copyright (c) Bao Project and Contributors. All rights reserved.
+ * Copyright (c) FusionVisor Project and Contributors. All rights reserved.
  */
 
 #ifndef __CONFIG_H__
 #define __CONFIG_H__
 
-#include <bao.h>
+#include <fusionvisor.h>
 #include <platform.h>
 #include <vm.h>
 #include <config_defs.h>
+#include <scheduler.h>
 
 
 #ifndef GENERATING_DEFS
@@ -54,6 +55,13 @@
 #define CONFIG_HEADER
 
 struct vm_config {
+    int priority;
+    bool enable_rebalance;
+    double target_cpu_num;
+    int window_size;              // 窗口大小
+    double upset_threshold_ratio;    // upset比例阈值（百分比）
+    double ipc_upper_bound;
+
     /**
      * To setup the image field either the VM_IMAGE_BUILTIN or VM_IMAGE_LOADED
      * macros should be used.
@@ -99,6 +107,9 @@ struct vm_config {
 };
 
 extern struct config {
+    int8_t scheduler_num;
+
+    struct scheduler* schedulers;
 
     struct {
         /**
@@ -114,10 +125,6 @@ extern struct config {
         /* Hypervisor colors */
         colormap_t colors;
     } hyp;
-
-    /* Definition of shared memory regions to be used by VMs */
-    size_t shmemlist_size;
-    struct shmem *shmemlist;
 
     /* The number of VMs specified by this configuration */
     size_t vmlist_size;

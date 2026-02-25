@@ -1,17 +1,18 @@
 /**
  * SPDX-License-Identifier: Apache-2.0
- * Copyright (c) Bao Project and Contributors. All rights reserved.
+ * Copyright (c) FusionVisor Project and Contributors. All rights reserved.
  */
 
 #ifndef __VMM_H__
 #define __VMM_H__
 
-#include <bao.h>
+#include <fusionvisor.h>
 #include <arch/vmm.h>
 #include <vm.h>
 #include <mem_prot/vmm.h>
 
-void vmm_init();
+struct vm* get_vm_by_id(int vm_id);
+void vmm_init(unsigned long boot_start_time,unsigned long mem_init_finish_time);
 void vmm_arch_init();
 
 void vmm_io_init();

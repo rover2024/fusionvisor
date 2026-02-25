@@ -1,9 +1,9 @@
 /**
  * SPDX-License-Identifier: Apache-2.0
- * Copyright (c) Bao Project and Contributors. All rights reserved.
+ * Copyright (c) FusionVisor Project and Contributors. All rights reserved.
  */
 
-#include <bao.h>
+#include <fusionvisor.h>
 #include <mem.h>
 
 #include <cpu.h>
@@ -157,7 +157,8 @@ bool root_pool_set_up_bitmap(paddr_t load_addr, struct page_pool *root_pool)
 {
     size_t image_size = (size_t)(&_image_end - &_image_start);
     size_t vm_image_size = (size_t)(&_vm_image_end - &_vm_image_start);
-    size_t cpu_size = platform.cpu_num * mem_cpu_boot_alloc_size();
+    //todo hml
+    size_t cpu_size = 20 * mem_cpu_boot_alloc_size();
 
     size_t bitmap_num_pages = root_pool->size / (8 * PAGE_SIZE) +
                            ((root_pool->size % (8 * PAGE_SIZE) != 0) ? 1 : 0);
@@ -178,7 +179,8 @@ bool pp_root_reserve_hyp_mem(paddr_t load_addr, struct page_pool *root_pool)
     size_t image_load_size = (size_t)(&_image_load_end - &_image_start);
     size_t image_noload_size = (size_t)(&_image_end - &_image_load_end);
     size_t vm_image_size = (size_t)(&_vm_image_end - &_vm_image_start);
-    size_t cpu_size = platform.cpu_num * mem_cpu_boot_alloc_size();
+    //todo hml
+    size_t cpu_size = 20 * mem_cpu_boot_alloc_size();
     paddr_t image_noload_addr = load_addr + image_load_size + vm_image_size;
     paddr_t cpu_base_addr = image_noload_addr + image_noload_size;
 
@@ -304,18 +306,6 @@ bool mem_reserve_physical_memory(struct page_pool *pool)
         }
     }
 
-    for (size_t i = 0; i < config.shmemlist_size; i++) {
-        struct shmem *shmem = &config.shmemlist[i];
-        if(shmem->place_phys) {
-            size_t n_pg = NUM_PAGES(shmem->size);
-            struct ppages ppages = mem_ppages_get(shmem->phys, n_pg);
-            if (!mem_reserve_ppool_ppages(pool, &ppages)) {
-                return false;
-            }           
-            shmem->phys = ppages.base;
-        }
-    }
-
     return true;
 }
 
@@ -366,12 +356,6 @@ bool mem_setup_root_pool(paddr_t load_addr,
     }
 
     return pp_root_init(load_addr, *root_mem_region);
-}
-
-__attribute__((weak))
-void mem_color_hypervisor(const paddr_t load_addr, struct mem_region *root_region) 
-{
-    WARNING("Trying to color hypervisor, but implementation does not suuport it");
 }
 
 __attribute__((weak))
@@ -428,9 +412,6 @@ void mem_init(paddr_t load_addr)
 
     cpu_sync_and_clear_msgs(&cpu_glb_sync);
 
-    if (!all_clrs(config.hyp.colors)) {
-        mem_color_hypervisor(load_addr, root_mem_region);
-    }
 
     if (cpu()->id == CPU_MASTER) {
         if (!mem_create_ppools(root_mem_region)) {

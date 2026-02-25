@@ -1,17 +1,18 @@
 /**
  * SPDX-License-Identifier: Apache-2.0
- * Copyright (c) Bao Project and Contributors. All rights reserved.
+ * Copyright (c) FusionVisor Project and Contributors. All rights reserved.
  */
 
 #ifndef HYPERCALL_H
 #define HYPERCALL_H
 
-#include <bao.h>
+#include <fusionvisor.h>
 #include <arch/hypercall.h>
 
 enum {
     HC_INVAL = 0,
-    HC_IPC = 1
+    HC_MEMORY_HOTPLUG = 2,
+    HC_MEMORY_HOTPLUG_GUEST_FAIL = 3
 };
 
 enum {

@@ -1,12 +1,12 @@
 /**
  * SPDX-License-Identifier: Apache-2.0
- * Copyright (c) Bao Project and Contributors. All rights reserved.
+ * Copyright (c) FusionVisor Project and Contributors. All rights reserved.
  */
 
 #ifndef __PLATFORM_H__
 #define __PLATFORM_H__
 
-#include <bao.h>
+#include <fusionvisor.h>
 #include <arch/platform.h>
 #include <plat/platform.h>
 #include <mem.h>
@@ -17,7 +17,7 @@ struct platform {
     size_t cpu_num;
     bool    cpu_master_fixed;
     cpuid_t cpu_master;
-
+    size_t freq_hz;
     size_t region_num;
     struct mem_region *regions;
 
@@ -28,6 +28,8 @@ struct platform {
     struct cache cache;
 
     struct arch_platform arch;
+
+    cpuid_t cpuids[];
 };
 
 extern struct platform platform;

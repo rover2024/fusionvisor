@@ -1,9 +1,9 @@
 /**
  * SPDX-License-Identifier: Apache-2.0
- * Copyright (c) Bao Project and Contributors. All rights reserved.
+ * Copyright (c) FusionVisor Project and Contributors. All rights reserved.
  */
 
-#include <bao.h>
+#include <fusionvisor.h>
 #include <mem.h>
 
 #include <cpu.h>
@@ -41,6 +41,7 @@ struct section hyp_secs[] = {
     [SEC_HYP_PRIVATE] = {(vaddr_t)&_cpu_private_beg, (vaddr_t)&_cpu_private_end - 1, false,
                          SPINLOCK_INITVAL},
     [SEC_HYP_VM] = {(vaddr_t)&_vm_beg, (vaddr_t)&_vm_end - 1, true, SPINLOCK_INITVAL},
+    [SEC_HYP_ANY] = {0x0, MAX_VA, false, SPINLOCK_INITVAL},
 };
 
 struct section vm_secs[] = {
@@ -492,15 +493,11 @@ bool mem_map(struct addr_space *as, vaddr_t va, struct ppages *ppages,
     size_t count = 0;
     pte_t *pte = NULL;
     vaddr_t vaddr = va & ~(PAGE_SIZE - 1);
-
     struct section *sec = mem_find_sec(as, vaddr);
-
     if ((sec == NULL) || (sec != mem_find_sec(as, vaddr + num_pages * PAGE_SIZE - 1)))
         return false;
-
     spin_lock(&as->lock);
     if (sec->shared) spin_lock(&sec->lock);
-
     /**
      * TODO check if entry is reserved. Unrolling mapping if something
      * goes wrong.
@@ -514,7 +511,6 @@ bool mem_map(struct addr_space *as, vaddr_t va, struct ppages *ppages,
         }
         ppages = &temp_ppages;
     }
-
     if (ppages && !all_clrs(ppages->colors)) {
         size_t index = 0;
         mem_inflate_pt(as, vaddr, num_pages * PAGE_SIZE);
@@ -732,199 +728,6 @@ void *copy_space(void *base, const size_t size, struct ppages *pages)
     return (void*)va;
 }
 
-/**
- * To have the true benefits of coloring it's necessary that not only the guest
- * images, but also the hypervisor itself, are colored.
- *
- * Bao is coloring itself by copying everything that has been allocated until
- * this point in a new colored space, jumping into this new region and then
- * then deleting all that was allocated before.
- *
- * Some regions need to be aligned due to some ARM restraint with the pagetable
- * structure, so true coloring is actually never achieved. The drawbacks of
- * this limitation are yet to be seen, and are in need of more testing.
- */
-void mem_color_hypervisor(const paddr_t load_addr, struct mem_region *root_region)
-{
-    volatile static pte_t shared_pte;
-    vaddr_t va = INVALID_VA;
-    struct cpu *cpu_new;
-    struct ppages p_cpu;
-    struct ppages p_image;
-    struct ppages p_bitmap;
-
-    size_t image_load_size = (size_t)(&_image_load_end - &_image_start);
-    size_t image_noload_size = (size_t)(&_image_end - &_image_load_end);
-    size_t image_size = image_load_size + image_noload_size;
-    size_t vm_image_size = (size_t)(&_vm_image_end - &_vm_image_start);    
-    size_t cpu_boot_size = mem_cpu_boot_alloc_size();
-    struct page_pool *root_pool = &root_region->page_pool;
-    size_t bitmap_size = (root_pool->size / (8 * PAGE_SIZE) +
-                          !!(root_pool->size % (8 * PAGE_SIZE) != 0)) *
-                         PAGE_SIZE;
-    colormap_t colors = config.hyp.colors;
-
-    /* Set hypervisor colors in current address space */
-    cpu()->as.colors = config.hyp.colors;
-
-    /*
-     * Copy the CPU space into a colored region.
-     *
-     * It's not possible to simply copy the CPU space as-is, since there are a
-     * few pointers and structures that would point to the old, non-colored
-     * data.
-     *
-     * the new CPU region is created, cleaned, prepared and finally mapped.
-     */
-    cpu_new = copy_space((void *)BAO_CPU_BASE, sizeof(struct cpu), &p_cpu);
-    as_init(&cpu_new->as, AS_HYP_CPY, HYP_ASID, NULL, colors);
-    va = mem_alloc_vpage(&cpu_new->as, SEC_HYP_PRIVATE,
-                        (vaddr_t)BAO_CPU_BASE,
-                        NUM_PAGES(sizeof(struct cpu)));
-    if (va != (vaddr_t)BAO_CPU_BASE)
-        ERROR("Can't allocate virtual address for cpuspace");
-    mem_map(&cpu_new->as, va, &p_cpu, NUM_PAGES(sizeof(struct cpu)), PTE_HYP_FLAGS);
-
-    /*
-     * Also, map the root page table in the new address space and keep both the
-     * virtual address and physical address in local variables as they will be
-     * needed later to perform the address space switch and new address space
-     * initialization.
-     */
-    paddr_t p_root_pt_addr;
-    vaddr_t v_root_pt_addr;
-    size_t root_pt_num_pages = NUM_PAGES(pt_size(&cpu_new->as.pt, 0));
-    mem_translate(&cpu()->as, (vaddr_t)cpu_new->as.pt.root, &p_root_pt_addr);
-    v_root_pt_addr = mem_alloc_vpage(&cpu_new->as, SEC_HYP_PRIVATE, INVALID_VA,
-                     root_pt_num_pages);
-    if (va == INVALID_VA) {
-        ERROR("Can't allocate virtuall address space for root page table");
-    }
-    struct ppages p_root_pt_pages =
-        mem_ppages_get(p_root_pt_addr, root_pt_num_pages);
-    mem_map(&cpu_new->as, v_root_pt_addr, &p_root_pt_pages, root_pt_num_pages,
-        PTE_HYP_FLAGS);
-
-    /*
-     * Copy the Hypervisor image and root page pool bitmap into a colored
-     * region.
-     *
-     * CPU_MASTER allocates, copies and maps the image and the root page pool
-     * bitmap on a shared space, whilst other CPUs only have to copy the image
-     * from the CPU_MASTER in order to be able to access it.
-     */
-    if (cpu()->id == CPU_MASTER) {
-        copy_space(&_image_start, image_size, &p_image);
-        va = mem_alloc_vpage(&cpu_new->as, SEC_HYP_IMAGE,
-                            (vaddr_t) &_image_start, NUM_PAGES(image_size));
-
-        if (va != (vaddr_t)&_image_start)
-            ERROR("Can't allocate virtual address for Bao Image");
-
-        mem_map(&cpu_new->as, va, &p_image,
-                NUM_PAGES(image_size), PTE_HYP_FLAGS);
-        shared_pte = pte_addr(pt_get_pte(&cpu_new->as.pt, 0,
-            (vaddr_t)&_image_start));
-    } else {
-        pte_t *image_pte = pt_get_pte(&cpu_new->as.pt, 0,
-                                    (vaddr_t)&_image_start);
-
-        /* Wait for CPU_MASTER to get image page table entry */
-        while (shared_pte == 0);
-        pte_set(image_pte, (paddr_t)shared_pte, PTE_TABLE, PTE_HYP_FLAGS);
-    }
-
-    cpu_sync_barrier(&cpu_glb_sync);
-
-    /*
-     * CPU_MASTER will also take care of mapping the configuration onto the new
-     * space.
-     *
-     * The root page pool bitmap tracks all the physical allocation, so it
-     * needs to be the last thing to be copied, as after that, no physical
-     * allocation will be tracked.
-     */
-    if (cpu()->id == CPU_MASTER) {
-        /* Copy root pool bitmap */
-        copy_space((void*)root_pool->bitmap, bitmap_size, &p_bitmap);
-        va = mem_alloc_vpage(&cpu_new->as, SEC_HYP_GLOBAL,
-                             (vaddr_t)root_pool->bitmap,
-                             NUM_PAGES(bitmap_size));
-
-        if (va != (vaddr_t)root_pool->bitmap)
-            ERROR("Can't allocate address for cpu interface");
-
-        mem_map(&cpu_new->as, va, &p_bitmap,
-                NUM_PAGES(bitmap_size), PTE_HYP_FLAGS);
-    }
-    cpu_sync_barrier(&cpu_glb_sync);
-
-    switch_space(cpu_new, p_root_pt_addr);
-
-    /**
-     * Make sure the new physical pages containing image and cpu are flushed
-     * to main memmory
-     */
-
-    cache_flush_range((vaddr_t)&_image_start, image_size);
-    cache_flush_range((vaddr_t)&_cpu_private_beg, sizeof(struct cpu));
-
-    /**
-     * Bao's code from here's on still uses the static global variables, so
-     * they need to be updated.
-     *
-     * The synchronization objects are in an inconsistent state, and they need
-     * to be re-initialized before they get used again, so CPUs need a way to
-     * communicate between themselves without an explicit barrier. To
-     * accomplish this a static global variable is used.
-     */
-    if (cpu()->id == CPU_MASTER) {
-        cpu_sync_init(&cpu_glb_sync, platform.cpu_num);
-        shared_pte = 0;
-    } else {
-        while (shared_pte != 0);
-    }
-
-    as_init(&cpu()->as, AS_HYP, HYP_ASID, (void*)v_root_pt_addr, colors);
-
-    /*
-     * Clear the old region that have been copied.
-     *
-     * CPU space regions and Hypervisor image region are contingent, starting
-     * from `load_addr`. The bitmap region is on top of the root pool region.
-     */
-    if (cpu()->id == CPU_MASTER) {
-        p_image = mem_ppages_get(load_addr, NUM_PAGES(image_load_size));
-        va = mem_alloc_vpage(&cpu()->as, SEC_HYP_GLOBAL, INVALID_VA, p_image.num_pages);
-        mem_map(&cpu()->as, va, &p_image, p_image.num_pages, PTE_HYP_FLAGS);
-        memset((void*)va, 0, p_image.num_pages * PAGE_SIZE);
-        mem_unmap(&cpu()->as, va, p_image.num_pages, true);
-
-        p_image = mem_ppages_get(load_addr + image_load_size + vm_image_size,
-            NUM_PAGES(image_noload_size));
-        va = mem_alloc_vpage(&cpu()->as, SEC_HYP_GLOBAL, INVALID_VA, p_image.num_pages);
-        mem_map(&cpu()->as, va, &p_image, p_image.num_pages, PTE_HYP_FLAGS);
-        memset((void*)va, 0, p_image.num_pages * PAGE_SIZE);
-        mem_unmap(&cpu()->as, va, p_image.num_pages, true);
-
-        p_bitmap = mem_ppages_get(load_addr + image_size + vm_image_size +
-                                      (cpu_boot_size * platform.cpu_num),
-                                  NUM_PAGES(bitmap_size));
-
-        va = mem_alloc_vpage(&cpu()->as, SEC_HYP_GLOBAL, INVALID_VA, p_bitmap.num_pages);
-        mem_map(&cpu()->as, va, &p_bitmap, p_bitmap.num_pages, PTE_HYP_FLAGS);
-        memset((void*)va, 0, p_bitmap.num_pages * PAGE_SIZE);
-        mem_unmap(&cpu()->as, va, p_bitmap.num_pages, true);
-    }
-
-    p_cpu = mem_ppages_get(
-        load_addr + image_size + vm_image_size +(cpu_boot_size * cpu()->id),
-        cpu_boot_size / PAGE_SIZE);
-    va = mem_alloc_vpage(&cpu()->as, SEC_HYP_PRIVATE, INVALID_VA, p_cpu.num_pages);
-    mem_map(&cpu()->as, va, &p_cpu,p_cpu.num_pages, PTE_HYP_FLAGS);
-    memset((void*)va, 0,p_cpu.num_pages * PAGE_SIZE);
-    mem_unmap(&cpu()->as, va,p_cpu.num_pages, false);
-}
 
 void as_init(struct addr_space *as, enum AS_TYPE type, asid_t id, 
             pte_t *root_pt, colormap_t colors)

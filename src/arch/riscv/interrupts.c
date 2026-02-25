@@ -1,9 +1,9 @@
 /**
  * SPDX-License-Identifier: Apache-2.0 
- * Copyright (c) Bao Project and Contributors. All rights reserved.
+ * Copyright (c) FusionVisor Project and Contributors. All rights reserved.
  */
 
-#include <bao.h>
+#include <fusionvisor.h>
 #include <interrupts.h>
 
 #include <arch/plic.h>
@@ -63,11 +63,15 @@ void interrupts_arch_enable(irqid_t int_id, bool en)
         else
             CSRC(sie, SIE_SSIE);
     } else if (int_id == TIMR_INT_ID) {
-        if (en)
-            CSRS(sie, SIE_STIE);
-        else
-            CSRC(sie, SIE_STIE);
+        if (en){
+            printk("int timer enable*****************\n\r");
+            CSRS(sie, SIE_STIE);}
+        else {
+            printk("int timer enable*****************\n\r");
+            CSRC(sie, SIE_STIE);}
     } else {
+        //todo not reach now  if need reach need adjust
+        ERROR("received unknown interrupts_arch_enable interrupt id = %d", int_id);
         plic_set_enbl(cpu()->arch.plic_cntxt, int_id, en);
         plic_set_prio(int_id, 0xFE);
     }
@@ -79,11 +83,14 @@ void interrupts_arch_handle()
 
     switch (_scause) {
         case SCAUSE_CODE_SSI:
+        //printk("SOFT_INT_ID\n\r");
             interrupts_handle(SOFT_INT_ID);
             CSRC(sip, SIP_SSIP);
             break;
         case SCAUSE_CODE_STI:
+        //printk("SCAUSE_CODE_STI\n\r");
             interrupts_handle(TIMR_INT_ID);
+            //printk("SCAUSE_CODE_STI handle finish\n\r");
             /**
              * Clearing the timer pending bit actually has no
              * effect. We should call sbi_set_timer(-1), but at
@@ -127,7 +134,10 @@ void interrupts_arch_clear(irqid_t int_id)
 
 inline bool interrupts_arch_conflict(bitmap_t* interrupt_bitmap, irqid_t int_id)
 {
-    return bitmap_get(interrupt_bitmap, int_id);
+    //printk("interrupts_arch_conflict start\n");
+    bool ret = bitmap_get(interrupt_bitmap, int_id);
+    //printk("interrupts_arch_conflict finish\n");
+    return ret;
 }
 
 void interrupts_arch_vm_assign(struct vm *vm, irqid_t id)

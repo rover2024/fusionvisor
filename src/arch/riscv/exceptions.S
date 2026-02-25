@@ -1,9 +1,9 @@
 /**
  * SPDX-License-Identifier: Apache-2.0
- * Copyright (c) Bao Project and Contributors. All rights reserved.
+ * Copyright (c) FusionVisor Project and Contributors. All rights reserved.
  */
 
-#include <arch/bao.h>
+#include <arch/fusionvisor.h>
 #include <asm_defs.h>
 #include <arch/csrs.h>
 
@@ -54,8 +54,30 @@
     STORE   t0, 32*REGLEN(sp)
     csrr    t0, sepc
     STORE   t0, 33*REGLEN(sp)
+    csrr    t0, CSR_VSSTATUS
+    STORE   t0, 34*REGLEN(sp)
+    csrr    t0, CSR_VSIE
+    STORE   t0, 35*REGLEN(sp)
+    csrr    t0, CSR_VSTVEC
+    STORE   t0, 36*REGLEN(sp)
+    csrr    t0, CSR_VSSCRATCH
+    STORE   t0, 37*REGLEN(sp)
+    csrr    t0, CSR_VSEPC
+    STORE   t0, 38*REGLEN(sp)
+    csrr    t0, CSR_VSCAUSE
+    STORE   t0, 39*REGLEN(sp)
+    csrr    t0, CSR_VSTVAL
+    STORE   t0, 40*REGLEN(sp)
+    csrr    t0, CSR_VSIP
+    STORE   t0, 41*REGLEN(sp)
+    csrr    t0, CSR_VSATP
+    STORE   t0, 42*REGLEN(sp)
+    csrr    t0, CSR_HVIP
+    STORE   t0, 43*REGLEN(sp)
+    csrr    t0, CSR_HGATP
+    STORE   t0, 44*REGLEN(sp)
 
-    li      sp, BAO_CPU_BASE
+    li      sp, FUSIONVISOR_CPU_BASE
     li      t0, (CPU_STACK_OFF + CPU_STACK_SIZE)
     add     sp, sp, t0
 
@@ -78,6 +100,30 @@
     csrw   sstatus, x1
     LOAD   x1, 33*REGLEN(x31)
     csrw   sepc, x1
+    LOAD   x1, 34*REGLEN(x31)
+    csrw   CSR_VSSTATUS, x1
+    LOAD   x1, 35*REGLEN(x31)
+    csrw   CSR_VSIE, x1
+    LOAD   x1, 36*REGLEN(x31)
+    csrw   CSR_VSTVEC, x1
+    LOAD   x1, 37*REGLEN(x31)
+    csrw   CSR_VSSCRATCH, x1
+    LOAD   x1, 38*REGLEN(x31)
+    csrw   CSR_VSEPC, x1
+    LOAD   x1, 39*REGLEN(x31)
+    csrw   CSR_VSCAUSE, x1
+    LOAD   x1, 40*REGLEN(x31)
+    csrw   CSR_VSTVAL, x1
+ 
+    LOAD   x1, 42*REGLEN(x31)
+    csrw   CSR_VSATP, x1
+
+    LOAD   x1, 43*REGLEN(x31)
+    csrw   CSR_HVIP, x1
+
+    LOAD   x1, 44*REGLEN(x31)
+    csrw   CSR_HGATP, x1
+
 
     LOAD   x1, 0*REGLEN(x31)
     LOAD   x2, 1*REGLEN(x31)

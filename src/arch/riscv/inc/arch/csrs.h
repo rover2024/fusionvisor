@@ -1,12 +1,16 @@
 /**
  * SPDX-License-Identifier: Apache-2.0
- * Copyright (c) Bao Project and Contributors. All rights reserved.
+ * Copyright (c) FusionVisor Project and Contributors. All rights reserved.
  */
 
 #ifndef __ARCH_CSR_H__
 #define __ARCH_CSR_H__
 
-#include <bao.h>
+#include <fusionvisor.h>
+
+#define CSR_TIME 0xC01
+#define CSR_CYCLE 0xc00
+#define CSR_INSTRET 0xc02
 
 #define CSR_VSSTATUS 0x200
 #define CSR_VSIE 0x204

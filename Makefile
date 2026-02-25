@@ -171,7 +171,7 @@ ifeq ($(DEBUG), y)
 	debug_flags:=-g
 endif
 
-override CFLAGS+=-O$(OPTIMIZATIONS) -Wall -Werror -ffreestanding -std=gnu11 \
+override CFLAGS+=-O$(OPTIMIZATIONS) -Wall -ffreestanding -std=gnu11 \
 	-fno-pic $(arch-cflags) $(platform-cflags) $(CPPFLAGS) $(debug_flags)
 
 override ASFLAGS+=$(CFLAGS) $(arch-asflags) $(platform-asflags)

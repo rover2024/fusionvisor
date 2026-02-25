@@ -1,9 +1,9 @@
 /**
  * SPDX-License-Identifier: Apache-2.0 
- * Copyright (c) Bao Project and Contributors. All rights reserved.
+ * Copyright (c) FusionVisor Project and Contributors. All rights reserved.
  */
 
-#include <bao.h>
+#include <fusionvisor.h>
 #include <cpu.h>
 #include <arch/sbi.h>
 #include <platform.h>
@@ -15,7 +15,9 @@ void cpu_arch_init(cpuid_t cpuid, paddr_t load_addr)
 {
     if (cpuid == CPU_MASTER) {
         sbi_init();
-        for(size_t hartid = 0; hartid < platform.cpu_num; hartid++){
+        //todo hml
+        for(size_t cpuid_index = 0; cpuid_index < platform.cpu_num; cpuid_index++){
+            cpuid_t hartid = platform.cpuids[cpuid_index];
             if(hartid == cpuid) continue;
             struct sbiret ret = sbi_hart_start(hartid, load_addr, 0);
             if(ret.error < 0) {

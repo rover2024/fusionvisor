@@ -1,9 +1,9 @@
 /**
  * SPDX-License-Identifier: Apache-2.0
- * Copyright (c) Bao Project and Contributors. All rights reserved.
+ * Copyright (c) FusionVisor Project and Contributors. All rights reserved.
  */
 
-#include <arch/bao.h>
+#include <arch/fusionvisor.h>
 #include <arch/csrs.h>
 #include <arch/page_table.h>
 #include <asm_defs.h>
@@ -18,7 +18,7 @@
 switch_space:
 
     /* Get current CPU space stack start */
-    li a6, BAO_CPU_BASE
+    li a6, FUSIONVISOR_CPU_BASE
     li t0, CPU_STACK_OFF + CPU_STACK_SIZE
     add a6, a6, t0
 

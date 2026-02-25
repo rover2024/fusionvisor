@@ -1,9 +1,9 @@
 /**
  * SPDX-License-Identifier: Apache-2.0 
- * Copyright (c) Bao Project and Contributors. All rights reserved.
+ * Copyright (c) FusionVisor Project and Contributors. All rights reserved.
  */
 
-#include <bao.h>
+#include <fusionvisor.h>
 #include <cpu.h>
 #include <vm.h>
 #include <arch/encoding.h>
@@ -82,7 +82,11 @@ static inline bool is_pseudo_ins(uint32_t ins) {
 
 size_t guest_page_fault_handler()
 {
+    unsigned long hcause, htinst;
+    hcause = CSRR(hcause);
+    htinst = CSRR(CSR_HTINST);
     vaddr_t addr = CSRR(CSR_HTVAL) << 2;
+    //printk("current vcpuid = %d ,CSRR(CSR_HTVAL) = %lx hcause = %lx, htinst = %lx\n\r", cpu()->vcpu->id, addr, hcause, htinst);
 
     emul_handler_t handler = vm_emul_get_mem(cpu()->vcpu->vm, addr);
     if (handler != NULL) {
@@ -123,12 +127,15 @@ size_t guest_page_fault_handler()
          */
 
         if (handler(&emul)) {
+            if(handler == vm_dynamic_mem_emul_handler) {
+                return 0;
+            }
             return ins_size;
         } else {
-            ERROR("emulation handler failed (0x%x at 0x%x)", addr, CSRR(sepc));
+            ERROR("emulation handler failed (0x%lx at 0x%lx)", addr, CSRR(sepc));
         }
     } else {
-        ERROR("no emulation handler for abort(0x%x at 0x%x)", addr, CSRR(sepc));
+        ERROR("no emulation handler for abort(0x%lx at 0x%lx) vm_id = %d", addr, CSRR(sepc), cpu()->vcpu->vm->id);
     }
 }
 
@@ -141,12 +148,34 @@ sync_handler_t sync_handler_table[] = {
 static const size_t sync_handler_table_size =
     sizeof(sync_handler_table) / sizeof(sync_handler_t);
 
+// void sync_exception_handler()
+// {
+//     size_t pc_step = 0;
+//     unsigned long _scause = CSRR(scause);
+
+//     if(!(CSRR(CSR_HSTATUS) & HSTATUS_SPV)) {
+//         internal_exception_handler(&cpu()->vcpu->regs.x[0]);
+//     }
+
+//     // TODO: Do we need to check call comes from VS-mode and not VU-mode
+//     // or U-mode ?
+
+//     if (_scause < sync_handler_table_size && sync_handler_table[_scause]) {
+//         pc_step = sync_handler_table[_scause]();
+//     } else {
+//         printk("vm_id:%d vcpu_id:%d\n\r", cpu()->vcpu->vm->id, cpu()->vcpu->id);
+//         ERROR("unkown synchronous exception (%d)", _scause);
+//     }
+
+//     cpu()->vcpu->regs.sepc += pc_step;
+// }
+
 void sync_exception_handler()
 {
+
     size_t pc_step = 0;
     unsigned long _scause = CSRR(scause);
-
-    if(!(CSRR(CSR_HSTATUS) & HSTATUS_SPV)) {
+    if (!(CSRR(CSR_HSTATUS) & HSTATUS_SPV)) {
         internal_exception_handler(&cpu()->vcpu->regs.x[0]);
     }
 
@@ -156,7 +185,14 @@ void sync_exception_handler()
     if (_scause < sync_handler_table_size && sync_handler_table[_scause]) {
         pc_step = sync_handler_table[_scause]();
     } else {
-        ERROR("unkown synchronous exception (%d)", _scause);
+        unsigned long sepc = CSRR(CSR_SEPC);
+        unsigned long stval = CSRR(CSR_STVAL);
+        unsigned long htval = CSRR(CSR_HTVAL);
+
+        printk("cpu_id = %d, sync_exception_handler triggered: scause=%lu (0x%lx)\n", cpu()->id, _scause, _scause);
+        printk("sepc=0x%lx stval=0x%lx htval=0x%lx\n", sepc, stval, htval);
+        printk("vm_id:%d vcpu_id:%d\n", cpu()->vcpu->vm->id, cpu()->vcpu->id);
+        ERROR("Unknown synchronous exception (%d)", _scause);
     }
 
     cpu()->vcpu->regs.sepc += pc_step;

@@ -1,32 +1,32 @@
 /**
  * SPDX-License-Identifier: Apache-2.0
- * Copyright (c) Bao Project and Contributors. All rights reserved.
+ * Copyright (c) FusionVisor Project and Contributors. All rights reserved.
  */
 
 #ifndef __PLIC_H__
 #define __PLIC_H__
 
-#include <bao.h>
+#include <fusionvisor.h>
 #include <platform.h>
 
 #define PLIC_MAX_INTERRUPTS (1024)
-#define PLIC_NUM_PRIO_REGS (PLIC_MAX_INTERRUPTS)
-#define PLIC_NUM_PEND_REGS (PLIC_MAX_INTERRUPTS)
+#define PLIC_NUM_PRIO_REGS (1024)
+#define PLIC_NUM_PEND_REGS (1024)
 #define PLIC_NUM_ENBL_REGS (PLIC_MAX_INTERRUPTS / 32)
 
 #define PLIC_ENBL_OFF (0x002000)
 #define PLIC_CLAIMCMPLT_OFF (0x200000)
 
 #ifndef PLAT_PLIC_CNTXT_PER_HART
-#define PLAT_PLIC_CNTXT_PER_HART 2
+#define PLAT_PLIC_CNTXT_PER_HART 3
 #endif
-
+//todo hml
 #define PLIC_PLAT_CNTXT_NUM ((PLAT_PLIC_CNTXT_PER_HART) * (PLAT_CPU_NUM))
 
 struct plic_global_hw {
     uint32_t prio[PLIC_NUM_PRIO_REGS];
     uint32_t pend[PLIC_NUM_PEND_REGS];
-    uint32_t enbl[PLIC_PLAT_CNTXT_NUM][PLIC_NUM_ENBL_REGS];
+    uint32_t enbl[PLIC_PLAT_CNTXT_NUM][32];
 } __attribute__((__packed__, aligned(PAGE_SIZE)));
 
 struct plic_hart_hw {
